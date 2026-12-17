@@ -191,15 +191,15 @@ public class RNCloudFsModule extends ReactContextBaseJavaModule implements Googl
                         })
                         .addOnFailureListener(exception -> {
                             clearPendingOperations();
-                            Log.e(TAG, "Unable to query files: " + exception.getCause().getMessage());
-                            try {
-                                UserRecoverableAuthIOException e = (UserRecoverableAuthIOException) exception;
+                            Log.e(TAG, "Unable to query files", exception);
+                            if (exception instanceof UserRecoverableAuthIOException) {
                                 mPendingPromise = promise;
                                 mPendingOptions = options;
                                 mPendingOperation = LIST_FILES;
-                                this.reactContext.startActivityForResult(e.getIntent(), REQUEST_AUTHORIZATION, null);
-                            } catch (Exception e) {
-                                throw e;
+                                Intent intent = ((UserRecoverableAuthIOException) exception).getIntent();
+                                this.reactContext.startActivityForResult(intent, REQUEST_AUTHORIZATION, null);
+                            } else {
+                                promise.reject(exception);
                             }
                         });
             } catch (Exception exception) {
@@ -212,7 +212,7 @@ public class RNCloudFsModule extends ReactContextBaseJavaModule implements Googl
                     this.reactContext.startActivityForResult(intent, REQUEST_AUTHORIZATION, null);
                 } catch (Exception e) {
                     promise.reject(exception);
-                    Log.e(TAG, "Unable to query files: " + exception.getCause().getMessage());
+                    Log.e(TAG, "Unable to query files", exception);
                 }
             }
         }
